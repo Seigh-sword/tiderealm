@@ -62,7 +62,7 @@ fun SettingsScreen(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             PixelButton(text = "< BACK", onClick = onBack, fill = Color(0xFF1F2F52), fontSize = 8.sp, minHeight = 48.dp, modifier = Modifier.width(104.dp))
-            PixelText("SETTINGS & ACCESSIBILITY", color = p.gold, size = 12.sp)
+            PixelText("CONFIG", color = p.gold, size = 12.sp)
             PixelChip("100% OFFLINE", color = p.good, sprite = "check", fontSize = 6.5.sp)
         }
 

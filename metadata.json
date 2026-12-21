@@ -1,6 +1,6 @@
 {
-  "name": "Tider",
-  "description": "Native offline 60fps Android port of Tiderealms — an endless 2D pixel-art RPG with 123 biomes, 150 bosses, crafting, farming, custom themes, branching NPC dialogues, optional offline TTS, and Bluetooth RFCOMM co-op.",
+  "name": "Tiderelealms Launcher",
+  "description": "Tiderelealms Launcher with GitHub Releases auto-updater, version profiles, JSON data storage & backups, and the native offline 60fps Android port of Tiderealms — an endless 2D pixel-art RPG with 123 biomes, 150 bosses, crafting, farming, custom themes, optional offline TTS, and Bluetooth RFCOMM co-op.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

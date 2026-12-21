@@ -66,8 +66,10 @@ fun MainMenuScreen(
     onMultiplayer: () -> Unit,
     onSettings: () -> Unit,
     onStudio: () -> Unit,
+    onLauncher: () -> Unit = {},
     onAppearanceChange: (outfit: Int, skin: Int, hat: Int) -> Unit
 ) {
+    BackHandler(onBack = onLauncher)
     val p = LocalTiderPalette.current
     val renderer = remember { GameRenderer() }
 
@@ -245,13 +247,22 @@ fun MainMenuScreen(
                         modifier = Modifier.fillMaxWidth().testTag("multiplayer_button")
                     )
                     PixelButton(
-                        text = "SETTINGS & TTS",
+                        text = "CONFIG",
                         sprite = "hammer",
                         fill = Color(0xFF1D3348),
                         fontSize = 8.5.sp,
                         minHeight = 48.dp,
                         onClick = onSettings,
                         modifier = Modifier.fillMaxWidth().testTag("settings_button")
+                    )
+                    PixelButton(
+                        text = "BACK TO LAUNCHER",
+                        sprite = "star",
+                        fill = Color(0xFF173D4A),
+                        fontSize = 8.sp,
+                        minHeight = 48.dp,
+                        onClick = onLauncher,
+                        modifier = Modifier.fillMaxWidth().testTag("open_launcher_button")
                     )
                 }
             }

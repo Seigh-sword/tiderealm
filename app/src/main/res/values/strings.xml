@@ -1,12 +1,14 @@
 <resources>
-    <string name="app_name">Tider</string>
+    <string name="app_name">Tiderelealms Launcher</string>
     <string name="game_title">TIDEREALMS</string>
+    <string name="launcher_title">TIDERELEALMS LAUNCHER</string>
     <string name="game_tagline">ENDLESS 2D PIXEL RPG · 123 BIOMES · 150 BOSSES</string>
     <string name="btn_continue">CONTINUE</string>
     <string name="btn_new_world">NEW WORLD</string>
     <string name="btn_worlds">WORLDS</string>
     <string name="btn_coop">BT CO-OP</string>
-    <string name="btn_settings">SETTINGS</string>
+    <string name="btn_settings">CONFIG</string>
+    <string name="btn_launcher">LAUNCHER</string>
     <string name="btn_story">STORY</string>
     <string name="btn_back">BACK</string>
 </resources>

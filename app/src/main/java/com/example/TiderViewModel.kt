@@ -68,6 +68,9 @@ import com.example.game.useElixir
 import com.example.game.useHomeCharm
 import com.example.game.useTreasureMap
 import com.example.game.withdrawCrateAll
+import com.example.launcher.LaunchProfile
+import com.example.launcher.LauncherController
+import com.example.launcher.LauncherVersion
 import com.example.multiplayer.BluetoothCoopManager
 import com.example.multiplayer.BtGameEvent
 import com.example.multiplayer.BtMatchMode
@@ -78,7 +81,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-enum class AppScreen { MENU, GAME, SETTINGS, WORLDS, MULTIPLAYER, STUDIO }
+enum class AppScreen { LAUNCHER, MENU, GAME, SETTINGS, WORLDS, MULTIPLAYER, STUDIO }
 
 data class HudSnapshot(
     val level: Int = 1,
@@ -153,8 +156,34 @@ class TiderViewModel(app: Application) : AndroidViewModel(app) {
     val sfx = SfxEngine()
     val voice = OfflineVoiceEngine(app)
     val bt = BluetoothCoopManager(app)
+    val launcher = LauncherController(
+        context = app,
+        scope = viewModelScope,
+        defaultWorldIdProvider = { _worlds.value.firstOrNull()?.id ?: engine.state.worldId },
+        onCreateWorld = { name ->
+            val fresh = saveStore.createWorld(name, _settings.value)
+            _worlds.value = saveStore.listWorlds()
+            fresh.worldId
+        },
+        onSettingsImported = { imported ->
+            _settings.value = imported
+            engine.settings = imported
+            sfx.enabled = imported.sound
+            sfx.volume = imported.sfxVolume
+            music.updateSettings(imported)
+            voice.applySettings(imported)
+            viewModelScope.launch { settingsRepo.save(imported) }
+        },
+        onWorldsChanged = {
+            val refreshed = saveStore.listWorlds()
+            _worlds.value = refreshed
+            refreshed.firstOrNull()?.let { saveStore.loadWorld(it.id) }?.let { engine.loadNewState(it) }
+            refreshHud()
+        },
+        onOpenGameMenu = { profile -> launchProfile(profile) }
+    )
 
-    private val _screen = MutableStateFlow(AppScreen.MENU)
+    private val _screen = MutableStateFlow(AppScreen.LAUNCHER)
     val screen: StateFlow<AppScreen> = _screen.asStateFlow()
 
     private val _settings = MutableStateFlow(SettingsState())
@@ -221,6 +250,7 @@ class TiderViewModel(app: Application) : AndroidViewModel(app) {
                 sfx.volume = s.sfxVolume
                 music.updateSettings(s)
                 voice.applySettings(s)
+                launcher.mirrorSettings(s)
             }
         }
         viewModelScope.launch { bt.peer.collect { peer -> engine.peerAvatar = peer } }
@@ -269,6 +299,7 @@ class TiderViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
         music.playMood("menu")
+        launcher.initialize(_settings.value)
         refreshHud()
     }
 
@@ -277,6 +308,11 @@ class TiderViewModel(app: Application) : AndroidViewModel(app) {
     fun navigate(target: AppScreen) {
         _screen.value = target
         when (target) {
+            AppScreen.LAUNCHER -> {
+                _panelOpen.value = false; _mapOpen.value = false
+                launcher.refreshStats()
+                music.playMood("menu")
+            }
             AppScreen.MENU, AppScreen.WORLDS -> {
                 _panelOpen.value = false; _mapOpen.value = false
                 music.playMood("menu")
@@ -292,6 +328,30 @@ class TiderViewModel(app: Application) : AndroidViewModel(app) {
             AppScreen.SETTINGS, AppScreen.STUDIO -> {}
         }
         sfx.play("click")
+    }
+
+    fun launchProfile(profile: LaunchProfile) {
+        persistCurrentWorld()
+        val loaded = saveStore.loadWorld(profile.worldId)
+            ?: _worlds.value.firstOrNull()?.let { saveStore.loadWorld(it.id) }
+            ?: saveStore.createWorld(profile.name.ifBlank { "Verdant Home" }, _settings.value)
+        engine.loadNewState(loaded)
+        _worlds.value = saveStore.listWorlds()
+        // Apply per-profile FPS / low-battery overrides when set
+        if (profile.fpsOverride > 0 || profile.lowBatteryMode) {
+            val overridden = _settings.value.copy(
+                fpsMode = when {
+                    profile.lowBatteryMode || profile.fpsOverride in 1..30 -> com.example.game.FpsMode.BATTERY_30
+                    profile.fpsOverride in 31..45 -> com.example.game.FpsMode.ADAPTIVE
+                    else -> com.example.game.FpsMode.SMOOTH_60
+                },
+                quality = if (profile.lowBatteryMode) com.example.game.QualityLevel.LOW else _settings.value.quality
+            )
+            engine.settings = overridden
+        }
+        refreshHud()
+        // Minecraft-style: launching opens the game's Main Menu first.
+        navigate(AppScreen.MENU)
     }
 
     fun createAndPlayWorld(name: String) {
@@ -647,7 +707,7 @@ class TiderViewModel(app: Application) : AndroidViewModel(app) {
     private fun showToast(msg: String, good: Boolean) { _toast.value = msg to good }
     fun clearToast() { _toast.value = null }
     fun onPause() { persistCurrentWorld(); music.pause(); voice.stop() }
-    fun onResume() { music.resume() }
+    fun onResume() { music.resume(); launcher.onResume() }
 
     override fun onCleared() {
         persistCurrentWorld()

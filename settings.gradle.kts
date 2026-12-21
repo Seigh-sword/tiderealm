@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "Tider"
+rootProject.name = "Tiderelealms Launcher"
 
 include(":app")
